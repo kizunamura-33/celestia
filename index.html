@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Celestia · 星座鑑定</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0e0d14; color: #e8e4f0; font-family: 'Lato', sans-serif; font-weight: 300; min-height: 100vh; }
+.app { padding: 2.5rem 1.5rem 4rem; max-width: 640px; margin: 0 auto; }
+h1 { font-family: 'Cinzel', serif; font-size: 26px; font-weight: 400; letter-spacing: 0.15em; color: #e8e4f0; text-align: center; margin-bottom: 0.3rem; }
+.subtitle { font-size: 11px; letter-spacing: 0.25em; color: #8a83a8; text-align: center; margin-bottom: 2.5rem; text-transform: uppercase; }
+.form-card { background: #18162a; border: 0.5px solid #2e2b45; border-radius: 16px; padding: 1.75rem; margin-bottom: 1.5rem; }
+.field { margin-bottom: 1.3rem; }
+.field label { display: block; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: #8a83a8; margin-bottom: 8px; }
+.date-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+.time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+select { width: 100%; height: 38px; background: #0e0d14; border: 0.5px solid #2e2b45; border-radius: 8px; padding: 0 10px; font-size: 14px; font-family: 'Lato', sans-serif; color: #e8e4f0; outline: none; }
+select:focus { border-color: #6c5fc7; }
+.note { font-size: 11px; color: #5a5470; margin-top: 5px; }
+.calc-btn { width: 100%; height: 44px; background: #6c5fc7; color: #fff; border: none; border-radius: 10px; font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: 0.15em; cursor: pointer; transition: background 0.2s; margin-top: 4px; }
+.calc-btn:hover { background: #7d70d8; }
+.result-section { display: none; }
+.result-section.visible { display: block; }
+.signs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+.sign-card { background: #18162a; border: 0.5px solid #2e2b45; border-radius: 16px; padding: 1.5rem; text-align: center; }
+.sign-type { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: #8a83a8; margin-bottom: 10px; }
+.sign-glyph { font-size: 40px; line-height: 1; margin-bottom: 10px; }
+.sign-name-ja { font-size: 20px; font-weight: 400; color: #e8e4f0; margin-bottom: 3px; }
+.sign-name-en { font-size: 11px; letter-spacing: 0.12em; color: #8a83a8; margin-bottom: 12px; font-family: 'Cinzel', serif; }
+.sign-element { display: inline-block; font-size: 10px; letter-spacing: 0.1em; padding: 3px 12px; border-radius: 20px; border: 0.5px solid #3e3860; color: #8a83a8; }
+.desc-card { background: #18162a; border: 0.5px solid #2e2b45; border-radius: 14px; padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+.desc-label { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: #6c5fc7; margin-bottom: 10px; }
+.desc-text { font-size: 14px; line-height: 1.85; color: #c5bedd; }
+.divider { border: none; border-top: 0.5px solid #2e2b45; margin: 1.5rem 0; }
+.reset-btn { width: 100%; height: 38px; background: transparent; border: 0.5px solid #3e3860; border-radius: 10px; font-family: 'Lato', sans-serif; font-size: 12px; letter-spacing: 0.12em; color: #8a83a8; cursor: pointer; text-transform: uppercase; }
+.reset-btn:hover { background: #18162a; }
+.planet-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 0.5px solid #2e2b45; }
+.planet-row:last-child { border-bottom: none; }
+.planet-label { color: #8a83a8; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+.planet-value { font-size: 13px; color: #e8e4f0; }
+.error-msg { background: #2a1620; border: 0.5px solid #6b2d3e; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #f08090; margin-top: 10px; display: none; }
+.stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
+.star { position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%; opacity: 0; animation: twinkle linear infinite; }
+@keyframes twinkle { 0%,100%{opacity:0} 50%{opacity:0.6} }
+.app { position: relative; z-index: 1; }
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="app">
+  <h1>✦ Celestia ✦</h1>
+  <p class="subtitle">Birth Chart · 星座鑑定</p>
+
+  <div class="form-card">
+    <div class="field">
+      <label>生年月日</label>
+      <div class="date-row">
+        <select id="year"><option value="">年</option></select>
+        <select id="month">
+          <option value="">月</option>
+          <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+          <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+          <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+          <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+        </select>
+        <select id="day"><option value="">日</option></select>
+      </div>
+    </div>
+    <div class="field">
+      <label>生まれた時刻（任意・月星座の精度向上）</label>
+      <div class="time-row">
+        <select id="hour"><option value="">時（不明な場合は空欄）</option></select>
+        <select id="minute"><option value="">分（不明な場合は空欄）</option></select>
+      </div>
+      <p class="note">※ 時刻不明の場合は正午(12:00)で計算します</p>
+    </div>
+    <button class="calc-btn" onclick="calculate()">星座を鑑定する</button>
+    <div class="error-msg" id="error"></div>
+  </div>
+
+  <div class="result-section" id="results">
+    <div class="signs-grid">
+      <div class="sign-card">
+        <div class="sign-type">☉ 太陽星座</div>
+        <div class="sign-glyph" id="sun-glyph"></div>
+        <div class="sign-name-ja" id="sun-ja"></div>
+        <div class="sign-name-en" id="sun-en"></div>
+        <div class="sign-element" id="sun-elem"></div>
+      </div>
+      <div class="sign-card">
+        <div class="sign-type">☽ 月星座</div>
+        <div class="sign-glyph" id="moon-glyph"></div>
+        <div class="sign-name-ja" id="moon-ja"></div>
+        <div class="sign-name-en" id="moon-en"></div>
+        <div class="sign-element" id="moon-elem"></div>
+      </div>
+    </div>
+    <div class="desc-card">
+      <div class="desc-label">☉ 太陽星座について</div>
+      <div class="desc-text" id="sun-desc"></div>
+    </div>
+    <div class="desc-card">
+      <div class="desc-label">☽ 月星座について</div>
+      <div class="desc-text" id="moon-desc"></div>
+    </div>
+    <div class="desc-card">
+      <div class="desc-label">その他の天体（参考）</div>
+      <div id="other-planets"></div>
+    </div>
+    <hr class="divider">
+    <button class="reset-btn" onclick="reset()">別の日付で計算する</button>
+  </div>
+</div>
+
+<script>
+const SIGNS = [
+  { ja:'牡羊座', en:'Aries',       glyph:'♈', elem:'火', dates:[[3,21],[4,19]], desc:'活動的で情熱的。開拓精神にあふれ、新しいことへの挑戦を恐れません。リーダーシップがあり、直感で行動します。' },
+  { ja:'牡牛座', en:'Taurus',      glyph:'♉', elem:'地', dates:[[4,20],[5,20]], desc:'安定と美を愛する実践家。粘り強く信頼できる存在で、五感の喜びを大切にします。豊かさを引き寄せる力があります。' },
+  { ja:'双子座', en:'Gemini',      glyph:'♊', elem:'風', dates:[[5,21],[6,20]], desc:'好奇心旺盛で多才。コミュニケーション能力が高く、さまざまな知識を吸収します。変化を楽しむ軽やかさがあります。' },
+  { ja:'蟹座',   en:'Cancer',      glyph:'♋', elem:'水', dates:[[6,21],[7,22]], desc:'深い感受性と共感力を持ちます。家族や仲間への愛情が深く、直感力に優れた守り手です。' },
+  { ja:'獅子座', en:'Leo',         glyph:'♌', elem:'火', dates:[[7,23],[8,22]], desc:'寛大で創造的なカリスマ。表現力豊かで舞台の中心に輝きます。周囲を鼓舞するリーダーです。' },
+  { ja:'乙女座', en:'Virgo',       glyph:'♍', elem:'地', dates:[[8,23],[9,22]], desc:'分析力と誠実さを兼ね備えた完璧主義者。細部への注意と奉仕の精神で物事をきわめます。' },
+  { ja:'天秤座', en:'Libra',       glyph:'♎', elem:'風', dates:[[9,23],[10,22]], desc:'調和と美のバランスを求めます。公平な判断力と社交性で人々をつなぎ、関係を豊かにします。' },
+  { ja:'蠍座',   en:'Scorpio',     glyph:'♏', elem:'水', dates:[[10,23],[11,21]], desc:'深く神秘的な洞察力を持ちます。変容の力と強い意志で本質を見抜き、再生を繰り返します。' },
+  { ja:'射手座', en:'Sagittarius', glyph:'♐', elem:'火', dates:[[11,22],[12,21]], desc:'冒険と自由を愛する哲学者。広い視野と楽観性で真実を探求し、遠くの地平を目指します。' },
+  { ja:'山羊座', en:'Capricorn',   glyph:'♑', elem:'地', dates:[[12,22],[1,19]], desc:'責任感と忍耐力の体現者。長期的な目標に向かって着実に歩み、実績を積み上げます。' },
+  { ja:'水瓶座', en:'Aquarius',    glyph:'♒', elem:'風', dates:[[1,20],[2,18]], desc:'革新的で独創的な理想主義者。人道的な視点で未来を描き、自由な発想で世界を変えます。' },
+  { ja:'魚座',   en:'Pisces',      glyph:'♓', elem:'水', dates:[[2,19],[3,20]], desc:'直感と共感に満ちた夢想家。境界を超えた感受性と芸術的才能で、魂の世界と繋がります。' },
+];
+
+const yearSel = document.getElementById('year');
+for (let y = 2025; y >= 1920; y--) {
+  const o = document.createElement('option');
+  o.value = y; o.textContent = y + '年'; yearSel.appendChild(o);
+}
+const hourSel = document.getElementById('hour');
+for (let h = 0; h < 24; h++) {
+  const o = document.createElement('option');
+  o.value = h; o.textContent = h + '時'; hourSel.appendChild(o);
+}
+const minuteSel = document.getElementById('minute');
+for (let m = 0; m < 60; m += 5) {
+  const o = document.createElement('option');
+  o.value = m; o.textContent = String(m).padStart(2,'0') + '分'; minuteSel.appendChild(o);
+}
+
+function updateDays() {
+  const y = parseInt(yearSel.value) || 2000;
+  const m = parseInt(document.getElementById('month').value) || 1;
+  const days = new Date(y, m, 0).getDate();
+  const daySel = document.getElementById('day');
+  const cur = daySel.value;
+  daySel.innerHTML = '<option value="">日</option>';
+  for (let d = 1; d <= days; d++) {
+    const o = document.createElement('option');
+    o.value = d; o.textContent = d + '日';
+    if (d == cur) o.selected = true;
+    daySel.appendChild(o);
+  }
+}
+document.getElementById('month').addEventListener('change', updateDays);
+yearSel.addEventListener('change', updateDays);
+updateDays();
+
+function getSunSign(month, day) {
+  const m = parseInt(month), d = parseInt(day);
+  for (let i = 0; i < SIGNS.length; i++) {
+    const [sm, sd] = SIGNS[i].dates[0], [em, ed] = SIGNS[i].dates[1];
+    if ((m === sm && d >= sd) || (m === em && d <= ed)) return SIGNS[i];
+  }
+  return null;
+}
+function julianDay(year, month, day, hour) {
+  const y = month <= 2 ? year-1 : year, m = month <= 2 ? month+12 : month;
+  const A = Math.floor(y/100), B = 2 - A + Math.floor(A/4);
+  return Math.floor(365.25*(y+4716)) + Math.floor(30.6001*(m+1)) + day + hour/24 + B - 1524.5;
+}
+function getMoonSign(year, month, day, hour) {
+  const jd = julianDay(year, month, day, hour);
+  const T = (jd - 2451545.0) / 36525;
+  let L = 218.3164477 + 481267.88123421*T - 0.0015786*T*T;
+  const toRad = x => x * Math.PI / 180;
+  const Mm = toRad(134.9633964 + 477198.8675055*T);
+  const D  = toRad(297.8501921 + 445267.1114034*T);
+  const M  = toRad(357.5291092 + 35999.0502909*T);
+  const F  = toRad(93.2720950  + 483202.0175233*T);
+  L += 6.289*Math.sin(Mm) - 1.274*Math.sin(2*D-Mm) + 0.658*Math.sin(2*D)
+     - 0.213*Math.sin(2*Mm) - 0.185*Math.sin(M) + 0.114*Math.sin(2*F);
+  return SIGNS[Math.floor(((L%360)+360)%360/30)];
+}
+function toSign(lon) { return SIGNS[Math.floor(((lon%360)+360)%360/30)]; }
+
+function calculate() {
+  const year = parseInt(yearSel.value), month = document.getElementById('month').value, day = document.getElementById('day').value;
+  const errEl = document.getElementById('error');
+  errEl.style.display = 'none';
+  if (!year || !month || !day) { errEl.textContent = '生年月日（年・月・日）をすべて選択してください。'; errEl.style.display = 'block'; return; }
+  const hv = document.getElementById('hour').value, mv = document.getElementById('minute').value;
+  const hour = hv !== '' ? parseInt(hv) + (mv !== '' ? parseInt(mv)/60 : 0) : 12;
+  const sun = getSunSign(month, day), moon = getMoonSign(year, parseInt(month), parseInt(day), hour);
+  if (!sun) { errEl.textContent = '計算に失敗しました。'; errEl.style.display = 'block'; return; }
+  function setSign(p, s) {
+    document.getElementById(p+'-glyph').textContent = s.glyph;
+    document.getElementById(p+'-ja').textContent = s.ja;
+    document.getElementById(p+'-en').textContent = s.en;
+    document.getElementById(p+'-elem').textContent = s.elem + 'のサイン';
+    document.getElementById(p+'-desc').textContent = s.desc;
+  }
+  setSign('sun', sun); setSign('moon', moon);
+  const T = (julianDay(year, parseInt(month), parseInt(day), hour) - 2451545.0) / 36525;
+  const planets = [
+    { name:'☿ 水星', sign: toSign(252.250906 + 149472.6746358*T) },
+    { name:'♀ 金星', sign: toSign(181.979801 + 58517.8156760*T) },
+    { name:'♂ 火星', sign: toSign(355.433275 + 19140.2993313*T) },
+  ];
+  document.getElementById('other-planets').innerHTML = planets.map(p =>
+    `<div class="planet-row"><span class="planet-label">${p.name}</span><span class="planet-value">${p.sign.glyph} ${p.sign.ja}</span></div>`
+  ).join('');
+  document.getElementById('results').classList.add('visible');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function reset() {
+  document.getElementById('results').classList.remove('visible');
+  yearSel.value = ''; document.getElementById('month').value = '';
+  document.getElementById('hour').value = ''; document.getElementById('minute').value = '';
+  updateDays(); document.getElementById('error').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+const starsEl = document.getElementById('stars');
+for (let i = 0; i < 80; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  s.style.left = Math.random()*100 + '%';
+  s.style.top = Math.random()*100 + '%';
+  s.style.animationDuration = (3 + Math.random()*5) + 's';
+  s.style.animationDelay = (Math.random()*6) + 's';
+  s.style.width = s.style.height = (Math.random() > 0.7 ? 3 : 2) + 'px';
+  starsEl.appendChild(s);
+}
+</script>
+</body>
+</html>
